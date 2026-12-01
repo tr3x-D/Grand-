@@ -15,5 +15,15 @@ $('loginBtn').onclick=async()=>{$('loginMsg').textContent='Signing in…';const 
 async function upload(id,prefix){const f=$(id).files[0];if(!f)return null;const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path=prefix+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const {error}=await sb.storage.from('site-media').upload(path,f,{upsert:false,contentType:f.type||'application/octet-stream'});if(error)throw error;const {data}=sb.storage.from('site-media').getPublicUrl(path);return data.publicUrl;}
 async function put(key,value){const {error}=await sb.from('site_settings').upsert({key,value,updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;}
 $('save').onclick=async()=>{try{msg('Uploading and saving…');const photo=await upload('photoFile','photos');const gif=await upload('gifFile','gifs');const earth=await upload('earthFile','earth');const pairs={heading_line_1:$('heading1').value,heading_line_2:$('heading2').value,accent_color:$('accent').value,hero_background:$('background').value};if(photo)pairs.photo_url=photo;if(gif)pairs.gif_url=gif;if(earth)pairs.earth_url=earth;for(const [k,v] of Object.entries(pairs))await put(k,v);msg('Saved successfully. Refresh the public website to see changes.');}catch(e){msg('Error: '+e.message);}};
-$('logout').onclick=async()=>{await sb.auth.signOut();$('editor').hidden=true;$('login').hidden=false;};ownerCheck();
+$('logout').onclick=async()=>{await sb.auth.signOut();$('editor').hidden=true;$('login').hidden=false;};window.addEventListener('load', async () => {
+  try {
+    if (!window.supabase) {
+      $('loginMsg').textContent = 'Supabase library failed to load. Refresh the page.';
+      return;
+    }
+    await ownerCheck();
+  } catch (e) {
+    $('loginMsg').textContent = 'Error: ' + e.message;
+  }
+});
 </script></body></html>
